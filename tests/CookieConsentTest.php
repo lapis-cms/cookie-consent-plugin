@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use Lapis\CookieConsent\Consent;
+
+use function Tempest\Container\get;
+
 it('is discovered by Lapis', function () {
     $this->assertPluginLoaded('cookie-consent');
 });
@@ -56,6 +60,92 @@ it('lists the services and their cookies', function () {
         ->not
         ->toContain('an empty row')
         ->toContain('data-lapis-consent-change>Change my choice</button>');
+});
+
+it('asks once, without a choice per category, while one category is in use', function () {
+    $this->settings(['consent_services' => [['name' => 'Plausible', 'category' => 'analytics', 'purpose' => '', 'cookies' => '', 'policy' => '']]]);
+
+    expect($this->visit('/')->assertOk()->body)
+        ->toContain('data-lapis-consent="1">Accept</button>')
+        ->not->toContain('<details class="lapis-consent-settings">')
+        ->not->toContain('data-lapis-consent-save>');
+});
+
+it('offers a choice per category once two are in use', function () {
+    $this->settings([
+        'consent_services' => [
+            ['name' => 'Plausible', 'category' => 'analytics', 'purpose' => '', 'cookies' => '', 'policy' => ''],
+            ['name' => 'Meta Pixel', 'category' => 'marketing', 'purpose' => '', 'cookies' => '', 'policy' => ''],
+        ],
+    ]);
+
+    expect($this->visit('/')->assertOk()->body)
+        ->toMatch('#<details class="lapis-consent-settings">\s*<summary>Settings</summary>#')
+        ->toMatch('#<label class="lapis-consent-category"><input type="checkbox" data-lapis-consent-category="analytics"> Analytics</label>#')
+        ->toMatch('#<label class="lapis-consent-category"><input type="checkbox" data-lapis-consent-category="marketing"> Marketing</label>#')
+        ->toContain('<button type="button" class="lapis-consent-button" data-lapis-consent-save>Save my choice</button>')
+        ->toContain(':where(.lapis-consent-settings)')
+        ->not->toContain('data-lapis-consent-category="external"');
+});
+
+it('holds content back per category, and finds what other plugins hold back', function () {
+    $body = $this->visit('/categories')->assertOk()->body;
+
+    expect($body)
+        ->toMatch('#<template data-lapis-consent-content data-lapis-consent-category="analytics">\s*<script>window.statsLoaded = true;</script>\s*</template>#')
+        ->toMatch(
+            '#<p class="lapis-consent-placeholder" data-lapis-consent-placeholder data-lapis-consent-category="analytics">The statistics need cookies. <button type="button" data-lapis-consent="1">Accept</button>#',
+        )
+        // An unknown category is no category: external content.
+        ->toMatch('#<template data-lapis-consent-content>\s*<script>window.externalLoaded = true;</script>\s*</template>#')
+        ->toContain('<input type="checkbox" data-lapis-consent-category="analytics">')
+        ->toContain('<input type="checkbox" data-lapis-consent-category="marketing">')
+        ->toContain('<input type="checkbox" data-lapis-consent-category="external">');
+});
+
+it('knows the categories in use, in their order', function () {
+    $this->settings([
+        'consent_services' => [
+            ['name' => 'YouTube', 'category' => 'nonsense', 'purpose' => '', 'cookies' => '', 'policy' => ''],
+            ['name' => 'Plausible', 'category' => 'analytics', 'purpose' => '', 'cookies' => '', 'policy' => ''],
+        ],
+    ]);
+    $consent = get(Consent::class);
+
+    expect($consent->services()[0]['category'])
+        ->toBe('external')
+        ->and($consent->activeCategories('<template data-lapis-consent-content data-lapis-consent-category="marketing"></template>'))
+        ->toBe(['analytics', 'marketing', 'external']);
+
+    $this->settings(['consent_services' => []]);
+
+    expect($consent->activeCategories(''))
+        ->toBeEmpty()
+        ->and($consent->activeCategories(
+            '<template data-lapis-consent-content></template><template data-lapis-consent-content data-lapis-consent-category="analytics"></template>',
+        ))
+        ->toBe(['analytics', 'external']);
+});
+
+it('tells the page about the choice with a lapis:consent event', function () {
+    expect($this->visit('/privacy')->assertOk()->body)
+        ->toContain("new CustomEvent('lapis:consent'")
+        ->toContain('accepted: !!(state.analytics || state.marketing || state.external)')
+        ->toContain('[data-lapis-consent-save]');
+});
+
+it('lists the category of each service', function () {
+    $this->settings([
+        'consent_services' => [
+            ['name' => 'Plausible', 'category' => 'analytics', 'purpose' => 'Statistics', 'cookies' => 'none', 'policy' => ''],
+            ['name' => 'YouTube', 'purpose' => 'Videos', 'cookies' => 'YSC', 'policy' => ''],
+        ],
+    ]);
+
+    expect($this->visit('/privacy')->assertOk()->body)
+        ->toContain('<th scope="col">Category</th>')
+        ->toMatch('#<span>Plausible</span>\s*</td>\s*<td>Analytics</td>#')
+        ->toMatch('#<span>YouTube</span>\s*</td>\s*<td>External content</td>#');
 });
 
 it('leaves the More link out without a privacy page', function () {

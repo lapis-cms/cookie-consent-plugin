@@ -12,12 +12,14 @@ $__services = \Tempest\Container\get(\Lapis\CookieConsent\Consent::class)->servi
         <table>
             <thead><tr>
                 <th scope="col">{{ \Tempest\Intl\translate('cookie_consent.service') }}</th>
+                <th scope="col">{{ \Tempest\Intl\translate('cookie_consent.category') }}</th>
                 <th scope="col">{{ \Tempest\Intl\translate('cookie_consent.purpose') }}</th>
                 <th scope="col">{{ \Tempest\Intl\translate('cookie_consent.cookies') }}</th>
             </tr></thead>
             <tbody>
                 <tr :foreach="$__services as $__service">
                     <td><a :if="'' !== $__service['policy']" :href="$__service['policy']">{{ $__service['name'] }}</a><span :else>{{ $__service['name'] }}</span></td>
+                    <td>{{ \Tempest\Intl\translate('cookie_consent.category_' . $__service['category']) }}</td>
                     <td>{{ $__service['purpose'] }}</td>
                     <td>{{ $__service['cookies'] }}</td>
                 </tr>

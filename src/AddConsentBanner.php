@@ -6,7 +6,10 @@ namespace Lapis\CookieConsent;
 
 use Lapis\Events\PageRendered;
 use Tempest\EventBus\EventHandler;
+use Tempest\Support\Priority;
 
+/** Late, so the content other plugins hold back (<template data-lapis-consent-content>) is in the page first. */
+#[Priority(Priority::LOW)]
 final readonly class AddConsentBanner
 {
     /** What the banner shows, and whether a page needs it. */
@@ -14,7 +17,7 @@ final readonly class AddConsentBanner
         private Consent $consent,
     ) {}
 
-    /** Adds the banner before the page's </body> when it needs one. */
+    /** Adds the banner before the page's </body> when it needs one, after other plugins have held their content back. */
     #[EventHandler]
     public function __invoke(PageRendered $event): void
     {
@@ -24,6 +27,6 @@ final readonly class AddConsentBanner
             return;
         }
 
-        $event->addToBody($this->consent->banner());
+        $event->addToBody($this->consent->banner($event->html));
     }
 }

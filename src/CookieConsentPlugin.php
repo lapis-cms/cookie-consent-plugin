@@ -7,6 +7,7 @@ namespace Lapis\CookieConsent;
 use Lapis\Plugins\Extend;
 use Lapis\Plugins\Plugin;
 use Lapis\Settings\Fields\Rows;
+use Lapis\Settings\Fields\Select;
 use Lapis\Settings\Fields\Text;
 use Lapis\Settings\Fields\Textarea;
 use Lapis\Settings\Fields\Url;
@@ -14,8 +15,10 @@ use Override;
 
 /**
  * Cookie consent, as simple as it gets: the site's outside services are
- * listed once (Settings → Cookie consent), the banner asks once, accept or
- * decline, and <x-consent> holds back scripts and embeds until accepted.
+ * listed once (Settings → Cookie consent), each in a category (analytics,
+ * marketing, external content), the banner asks once, accept or decline
+ * (or per category, when a page has two or more), and <x-consent> holds back
+ * scripts and embeds until accepted.
  * <x-cookie-list /> lists the services, for the privacy page.
  */
 final class CookieConsentPlugin implements Plugin
@@ -41,6 +44,11 @@ final class CookieConsentPlugin implements Plugin
         $lapis->settings([
             'consent_services' => new Rows('cookie_consent.services', help: 'cookie_consent.services_help', fields: [
                 'name' => new Text('cookie_consent.service'),
+                'category' => new Select('cookie_consent.category', default: Consent::DEFAULT_CATEGORY, options: [
+                    'analytics' => 'Analytics',
+                    'marketing' => 'Marketing',
+                    'external' => 'External content',
+                ]),
                 'purpose' => new Text('cookie_consent.purpose'),
                 'cookies' => new Text('cookie_consent.cookies'),
                 'policy' => new Url('cookie_consent.policy'),

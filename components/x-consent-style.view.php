@@ -52,6 +52,13 @@
         outline: 2px solid currentColor;
         outline-offset: 2px;
     }
+    :where(.lapis-consent-settings) { margin-top: .75rem; }
+    :where(.lapis-consent-settings summary) { cursor: pointer; }
+    :where(.lapis-consent-category) { display: flex; align-items: center; gap: var(--lapis-consent-gap, .5rem); margin-block: .5rem; }
+    :where(.lapis-consent-settings summary, .lapis-consent-category input):focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
     :where(.lapis-consent-placeholder) {
         padding: var(--lapis-consent-padding, 1rem 1.25rem);
         background: var(--lapis-consent-background, Canvas);
