@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 – 2026-12-23
+
+- Test with the patched Tempest 3.x branch and audit dependencies weekly.
+- Pin GitHub Actions and verify Packagist updates after each release.
+
 ## 1.1.0 – 2026-12-14
 
 - Consent categories (`analytics`, `marketing`, `external`) on services, `<x-consent category="...">`, `<x-cookie-list />`, and an expandable Settings section in the banner when two or more categories are active.
